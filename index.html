@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>StudyHub - Enterprise Premium Framework</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <style>
+        /* ------------------------------------------------------------------
+           GLOBAL DESIGN VARIABLES & RESET ENGINE
+           ------------------------------------------------------------------ */
+        :root {
+            --bg-base: #07080d;
+            --bg-surface: #0f111a;
+            --bg-surface-elevated: #161926;
+            --primary: #4f46e5;
+            --primary-glow: rgba(79, 70, 229, 0.3);
+            --secondary: #7c3aed;
+            --accent-pink: #ec4899;
+            --accent-emerald: #10b981;
+            --text-main: #ffffff;
+            --text-muted: #64748b;
+            --text-desc: #94a3b8;
+            --border-thin: rgba(255, 255, 255, 0.05);
+            --glass-gradient: linear-gradient(135deg, rgba(22, 25, 38, 0.7) 0%, rgba(15, 17, 26, 0.8) 100%);
+            --premium-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            background: var(--bg-base);
+            color: var(--text-main);
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Ambient Dynamic Light Orbs Background mapping */
+        .ambient-background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.6;
+        }
+
+        .orb-1 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(79, 70, 229, 0.25) 0%, rgba(0,0,0,0) 70%); top: -150px; left: -150px; }
+        .orb-2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(236, 72, 153, 0.18) 0%, rgba(0,0,0,0) 70%); bottom: -150px; right: -150px; }
+
+        /* App container shell forcing strict responsive baseline context layout */
+        .app-view-wrapper {
+            width: 100%;
+            max-width: 420px;
+            height: 100%;
+            max-height: 880px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-thin);
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 50px 100px rgba(0, 0, 0, 0.8);
+        }
+
+        @media(min-width: 430px) {
+            .app-view-wrapper {
+                border-radius: 36px;
+                height: 92vh;
+            }
+        }
+
+        /* ------------------------------------------------------------------
+           ROUTER VIEWPORTS STATE LAYERS
+           ------------------------------------------------------------------ */
+        .app-view-layer {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .app-view-layer.active-view {
+            display: flex;
+            animation: viewFadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes viewFadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ------------------------------------------------------------------
+           UX STRUCTURAL COMPONENTS STYLING CLASSES
+           ------------------------------------------------------------------ */
+        
+        /* AUTH SECTION VIEWPORT STYLES */
+        .auth-container-flex {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 35px;
+            text-align: center;
+        }
+
+        .identity-brand-wrapper {
+            margin-bottom: 45px;
+        }
+
+        .brand-icon-shield {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 24px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            color: var(--text-main);
+            margin-bottom: 20px;
+            box-shadow: 0 16px 32px var(--primary-glow);
+        }
+
+        .identity-brand-wrapper h1 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .identity-brand-wrapper p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .btn-universal-google {
+            width: 100%;
+            padding: 16px;
+            background: var(--text-main);
+            border: none;
+            border-radius: 16px;
+            color: #0f172a;
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(255,255,255,0.06);
+            transition: all 0.2s ease;
+        }
+
+        .btn-universal-google:active {
+            transform: scale(0.98);
+            opacity: 0.95;
+        }
+
+        .btn-universal-google img {
+            width: 22px;
+            height: 22px;
+        }
+
+        .onboarding-subtext {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 35px;
+            line-height: 1.5;
+        }
+
+        .onboarding-subtext a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .structural-divider-ui {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 35px 0;
+            color: #2a2f45;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .structural-divider-ui::before, .structural-divider-ui::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .structural-divider-ui::before { margin-right: 15px; }
+        .structural-divider-ui::after { margin-left: 15px; }
+
+        /* INPUT CONTROL ELEMENT STYLES */
+        .form-input-shell {
+            position: relative;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-input-shell label {
+            display: block;
+            font-size: 11px;
+            color: var(--text-desc);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .form-input-shell i {
+            position: absolute;
+            left: 18px;
+            bottom: 17px;
+            color: #475569;
+            font-size: 16px;
+        }
+
+        .form-input-shell input {
+            width: 100%;
+            padding: 16px 16px 16px 52px;
+            background: rgba(10, 11, 18, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            color: var(--text-main);
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .form-input-shell input:focus {
+            border-color: var(--primary);
+            background: rgba(15, 17, 26, 0.9);
+            box-shadow: 0 0 20px rgba(79, 70, 229, 0.15);
+        }
+
+        .btn-core-action {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 16px;
+            color: var(--text-main);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-core-action:active {
+            transform: scale(0.98);
+        }
+
+        /* CORE APPLICATION LAYOUT SHELL (DASHBOARD & CHAT) */
+        .viewport-top-bar {
+            padding: 22px 20px;
+            background: var(--bg-surface-elevated);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-thin);
+            z-index: 20;
+        }
+
+        .user-identity-profile-block {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-identity-profile-block h3 {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .user-identity-profile-block p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .avatar-frame-canvas {
+            width: 42px;
+            height: 42px;
+            background: var(--premium-gradient);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--text-main);
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+        }
+
+        .scrollable-content-stream {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px 0 30px 0;
+        }
+
+        /* PREMIUM ACTIVE STATUS RIBBON LAYOUT */
+        .premium-active-ribbon {
+            margin: 0 15px 15px 15px;
+            padding: 18px;
+            background: var(--premium-gradient);
+            border-radius: 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 12px 24px rgba(124, 58, 237, 0.25);
+            animation: pulseGlowAnimation 2.5s infinite alternate;
+        }
+
+        @keyframes pulseGlowAnimation {
+            0% { box-shadow: 0 12px 24px rgba(124, 58, 237, 0.25); }
+            100% { box-shadow: 0 12px 30px rgba(236, 72, 153, 0.4); }
+        }
+
+        .premium-active-ribbon.is-active-render {
+            display: flex;
+        }
+
+        /* CONVERSION LAYER: RAZORPAY GATEWAY PRICING CARD */
+        .conversion-monetization-block {
+            margin: 0 15px 20px 15px;
+            padding: 24px 20px;
+            background: rgba(22, 25, 38, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 24px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .conversion-monetization-block i.fa-star {
+            font-size: 28px;
+            color: #a855f7;
+            margin-bottom: 10px;
+        }
+
+        .pricing-tier-strip {
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .pricing-tier-strip .strikethrough-old {
+            text-decoration: line-through;
+            color: var(--text-muted);
+            font-size: 15px;
+        }
+
+        .pricing-tier-strip .active-live-price {
+            color: var(--accent-emerald);
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .btn-razorpay-trigger {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ec4899, #8b5cf6);
+            border: none;
+            border-radius: 14px;
+            color: var(--text-main);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(236, 72, 153, 0.3);
+            transition: transform 0.2s ease;
+        }
+
+        .btn-razorpay-trigger:active {
+            transform: scale(0.97);
+        }
+
+        /* METADATA DATA REPOSITORY LIST COMPONENTS */
+        .section-header-title {
+            padding: 10px 20px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .repository-grid-stack {
+            padding: 0 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .repository-item-card {
+            padding: 18px 16px;
+            background: var(--bg-surface-elevated);
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .repository-item-card:active {
+            background: #1e2233;
+        }
+
+        .repository-item-meta {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+        }
+
+        .repository-item-icon {
+            width: 46px;
+            height: 46px;
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+            border-radius: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+        }
+
+        .repository-item-details h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+            line-height: 1.3;
+        }
+
+        .repository-item-details p {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        /* BOTTOM TAB METADATA UTILITY NAVIGATION BAR */
+        .bottom-dock-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 68px;
+            background: var(--bg-surface-elevated);
+            border-top: 1px solid var(--border-thin);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 90;
+        }
+
+        .dock-tab-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .dock-tab-node.active-tab {
+            color: var(--primary);
+        }
+
+        .dock-tab-node i {
+            font-size: 20px;
+        }
+
+        /* ------------------------------------------------------------------
+           REAL-TIME CHAT UI ARCHITECTURE LAYOUT
+           ------------------------------------------------------------------ */
+        .chat-viewport-stream {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: #0b0c14;
+        }
+
+        .chat-message-bubble {
+            max-width: 78%;
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+            word-wrap: break-word;
+            animation: bubblePop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes bubblePop {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .chat-bubble-outgoing {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+        }
+
+        .chat-bubble-incoming {
+            background: var(--bg-surface-elevated);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: #e2e8f0;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .chat-bomb-countdown-label {
+            font-size: 10px;
+            opacity: 0.5;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 5px;
+            justify-content: flex-end;
+            font-weight: 600;
+        }
+
+        .chat-bubble-incoming .chat-bomb-countdown-label {
+            color: var(--accent-pink);
+        }
+
+        .chat-input-dispatch-dock {
+            padding: 15px;
+            background: var(--bg-surface-elevated);
+            border-top: 1px solid var(--border-thin);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .chat-input-dispatch-dock input {
+            flex: 1;
+            padding: 15px 22px;
+            background: var(--bg-base);
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 30px;
+            color: #ffffff;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input-dispatch-dock input:focus {
+            border-color: var(--secondary);
+        }
+
+        .btn-socket-dispatch {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--secondary), var(--accent-pink));
+            border: none;
+            border-radius: 50%;
+            color: #ffffff;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .btn-socket-dispatch:active {
+            transform: scale(0.93);
+        }
+
+        /* ------------------------------------------------------------------
+           DYNAMIC DIALOG LOCK MODAL CONTROLLER SHEETS
+           ------------------------------------------------------------------ */
+        .global-modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 6, 10, 0.92);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 20px;
+        }
+
+        .global-modal-overlay.is-visible-modal {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-architecture-card {
+            background: var(--bg-surface-elevated);
+            width: 100%;
+            max-width: 340px;
+            border-radius: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 28px 24px;
+            text-align: center;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            transform: translateY(15px);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .global-modal-overlay.is-visible-modal .modal-architecture-card {
+            transform: translateY(0);
+        }
+
+        .modal-sub-viewport {
+            display: none;
+        }
+
+        .modal-sub-viewport.active-subview {
+            display: block;
+        }
+
+        .modal-dual-form-scroll {
+            max-height: 380px;
+            overflow-y: auto;
+            margin: 15px 0;
+            padding-right: 4px;
+        }
+
+        .modal-dual-form-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .modal-dual-form-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+        }
+
+        .input-mini-pin-row {
+            margin-bottom: 14px;
+            text-align: left;
+        }
+
+        .input-mini-pin-row label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-desc);
+            letter-spacing: 0.5px;
+            display: block;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .input-mini-pin-row input {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-base);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            color: #ffffff;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 6px;
+        }
+
+        .input-mini-pin-row input::placeholder {
+            letter-spacing: normal;
+            font-size: 13px;
+            color: #334155;
+        }
+        
+        .status-indicator-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: rgba(5,6,10,0.4);
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 15px;
+            text-align: left;
+        }
+        
+        .status-indicator-row span {
+            font-size: 11px;
+            color: var(--text-desc);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-indicator-row span i {
+            color: var(--accent-emerald);
+        }
+
+        .nav-back-arrow {
+            position: absolute;
+            left: 20px;
+            font-size: 18px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-background">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+    </div>
+
+    <div class="app-view-wrapper">
+
+        <div id="viewAuthGateway" class="app-view-layer">
+            <div class="auth-container-flex">
+                <div class="identity-brand-wrapper">
+                    <div class="brand-icon-shield"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <h1>StudyHub</h1>
+                    <p>Enterprise Educational Architecture</p>
+                </div>
+                
+                <button class="btn-universal-google" id="triggerGoogleAuthAction">
+                    <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/web-24dp/copy_of_googleg_standard_color_24dp.png" alt="Google Token">
+                    Continue with Google Identity
+                </button>
+                
+                <div class="structural-divider-ui">Security Tier Layer</div>
+                <p class="onboarding-subtext">By executing authorization routing channels, you confirm deployment parameters within <a href="#">StudyHub Terms</a>.</p>
+            </div>
+        </div>
+
+        <div id="viewOnboardingProfile" class="app-view-layer">
+            <div class="auth-container-flex">
+                <div class="identity-brand-wrapper">
+                    <div class="brand-icon-shield" style="background:linear-gradient(135deg, #ec4899, #8b5cf6);"><i class="fa-solid fa-user-gear"></i></div>
+                    <h1>Account Initialized</h1>
+                    <p>Select a unique synchronization username key handle.</p>
+                </div>
+                
+                <form id="formUsernameSubmission" onsubmit="executeOnboardingCommit(event)">
+                    <div class="form-input-shell">
+                        <label>Unique System Handle</label>
+                        <input type="text" id="inputUsernameHandle" placeholder="e.g. riteek_patel" required autocomplete="off" minlength="3" maxlength="15">
+                        <i class="fa-solid fa-at"></i>
+                    </div>
+                    
+                    <button type="submit" class="btn-core-action">Verify & Synchronize Ecosystem</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="viewMainDashboard" class="app-view-layer">
+            <div class="viewport-top-bar">
+                <div class="user-identity-profile-block">
+                    <div class="avatar-frame-canvas" id="uiAvatarSymbol">S</div>
+                    <div>
+                        <h3 id="uiDisplayUsername">Loading Identity...</h3>
+                        <p>Ecosystem Active Terminal</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-bell" style="color: var(--text-muted); font-size: 18px; cursor: pointer;"></i>
+            </div>
+            
+            <div class="scrollable-content-stream">
+                <div class="premium-active-ribbon" id="uiPremiumBadge">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <i class="fa-solid fa-crown" style="color: #fbbf24; font-size: 22px;"></i>
+                        <div>
+                            <h4 style="font-size: 14px; font-weight: 700;">Premium Access Granted</h4>
+                            <p style="font-size: 11px; opacity: 0.85;">Enterprise Core License Active</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-circle-check" style="color: var(--accent-emerald); font-size: 18px;"></i>
+                </div>
+
+                <div class="conversion-monetization-block" id="uiBillingCard">
+                    <i class="fa-solid fa-star"></i>
+                    <h4 style="font-size: 16px; font-weight: 700;">Unlock Premium Study Workspace</h4>
+                    <p style="font-size: 12px; color: var(--text-desc); margin-top: 4px;">Gain access to internal restricted group sync channels.</p>
+                    <div class="pricing-tier-strip">
+                        <span class="strikethrough-old">₹49</span>
+                        <span class="active-live-price">Only ₹19/month!</span>
+                    </div>
+                    <button class="btn-razorpay-trigger" onclick="window.location.href='https://rzp.io/rzp/PJCGLgD'">Provision Subscription Tier</button>
+                </div>
+
+                <div class="section-header-title">Live Dynamic Note Inventories</div>
+                <div class="repository-grid-stack" id="uiDashboardNotesContainer">
+                    </div>
+            </div>
+
+            <div class="bottom-dock-nav">
+                <div class="dock-tab-node active-tab"><i class="fa-solid fa-house-laptop"></i>Home</div>
+                <div class="dock-tab-node" onclick="alert('Navigating Core Repository Container Layer...')"><i class="fa-solid fa-book-bookmark"></i>Notes</div>
+                <div class="dock-tab-node" onclick="executeAuthenticationSessionSignout()"><i class="fa-solid fa-arrow-right-from-bracket"></i>Exit</div>
+            </div>
+        </div>
+
+        <div id="viewSecureChat" class="app-view-layer">
+            <div class="viewport-top-bar">
+                <div class="user-identity-profile-block">
+                    <div class="nav-back-arrow" onclick="routeNavigationSwitch('viewMainDashboard')"><i class="fa-solid fa-arrow-left"></i></div>
+                    <div class="avatar-frame-canvas" style="background:linear-gradient(135deg, #ec4899, #7c3aed); margin-left: 35px;">M</div>
+                    <div>
+                        <h3 style="font-size: 15px;">My Life 🤍</h3>
+                        <p style="color: var(--accent-emerald); font-weight: 600;"><span style="width:6px; height:6px; background:var(--accent-emerald); border-radius:50%; display:inline-block; margin-right:4px;"></span> Encrypted Matrix Channel</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-sliders" style="color: var(--text-muted); cursor: pointer;"></i>
+            </div>
+
+            <div class="chat-viewport-stream" id="uiChatScrollBox"></div>
+
+            <form class="chat-input-dispatch-dock" onsubmit="executeSocketPayloadDispatch(event)">
+                <input type="text" id="uiChatMessageInput" placeholder="Write message..." required autocomplete="off">
+                <button type="submit" class="btn-socket-dispatch"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </div>
+
+        <div class="global-modal-overlay" id="uiGlobalModalWrapper">
+            <div class="modal-architecture-card">
+                
+                <div id="subviewModalSetupForm" class="modal-sub-viewport">
+                    <h3 style="font-size: 17px; font-weight: 700; color: var(--secondary);"><i class="fa-solid fa-screwdriver-wrench"></i> Setup Token Locks</h3>
+                    <p style="font-size: 12px; color: var(--text-desc); margin-top: 4px;">Initialize internal verification structures on database nodes.</p>
+                    
+                    <div class="modal-dual-form-scroll">
+                        <div class="input-mini-pin-row">
+                            <label><i class="fa-solid fa-key" style="color:var(--primary); font-size:10px;"></i> Initialize Real Room PIN</label>
+                            <input type="password" id="fieldSetRealPin" maxlength="4" placeholder="••••">
+                        </div>
+                        <div class="input-mini-pin-row">
+                            <label>Confirm Real Room PIN</label>
+                            <input type="password" id="fieldConfirmRealPin" maxlength="4" placeholder="••••">
+                        </div>
+                        
+                        <hr style="border:0; border-top:1px solid rgba(255,255,255,0.06); margin:15px 0;">
+                        
+                        <div class="input-mini-pin-row">
+                            <label><i class="fa-solid fa-mask" style="color:var(--accent-pink); font-size:10px;"></i> Initialize Fake Bluff PIN</label>
+                            <input type="password" id="fieldSetFakePin" maxlength="4" placeholder="••••">
+                        </div>
+                        <div class="input-mini-pin-row">
+                            <label>Confirm Fake Bluff PIN</label>
+                            <input type="password" id="fieldConfirmFakePin" maxlength="4" placeholder="••••">
+                        </div>
+                    </div>
+
+                    <div class="status-indicator-row">
+                        <span><i class="fa-solid fa-shield"></i> Cryptographic Firestore Save Layer</span>
+                        <span><i class="fa-solid fa-shield"></i> Bi-directional separation routing active</span>
+                    </div>
+                    <button class="btn-core-action" style="margin-top:15px; background:var(--accent-emerald); box-shadow:0 4px 12px rgba(16,185,129,0.2);" onclick="executeDualPinDatabaseCommit()">Deploy Configuration Parameters</button>
+                </div>
+
+                <div id="subviewModalAuthPrompt" class="modal-sub-viewport">
+                    <div style="width: 50px; height: 50px; background: rgba(79,70,229,0.1); color: var(--primary); border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 20px; margin-bottom: 12px;"><i class="fa-solid fa-fingerprint"></i></div>
+                    <h3 style="font-size: 17px; font-weight: 700;">Identity Token Gateway</h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Enter multi-routing vector transaction PIN code</p>
+                    
+                    <input type="password" id="fieldAuthVerificationToken" class="input-mini-pin-row input" style="width:100%; padding:14px; background:var(--bg-base); border:1px solid rgba(255,255,255,0.05); border-radius:14px; color:#ffffff; text-align:center; font-size:24px; letter-spacing:12px; outline:none; margin:20px 0;" maxlength="4" placeholder="••••">
+                    
+                    <button class="btn-core-action" onclick="executeTokenEcosystemVerificationRouter()">Authenticate Token Access</button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* ------------------------------------------------------------------
+           CORE INFRASTRUCTURE NETWORKING INITIALIZATION PARAMETERS
+           ------------------------------------------------------------------ */
+        const firebaseConfig = {
+            apiKey: "AIzaSyBW_t-XxnLVqfUW2s-eF_N4ceE8pCOeL5s",
+            authDomain: "studyhubh-e59de.firebaseapp.com",
+            databaseURL: "https://studyhubh-e59de-default-rtdb.firebaseio.com",
+            projectId: "studyhubh-e59de",
+            storageBucket: "studyhubh-e59de.firebasestorage.app",
+            messagingSenderId: "920938052521",
+            appId: "1:920938052521:web:36d3e7d200fa56c60ca2b8"
+        };
+
+        // Initialize Global Cluster Engine Context Instances
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const firestore = firebase.firestore();
+        const realtimeDatabase = firebase.database();
+        
+        // State variables caching execution instances scope
+        let activeSessionUserObject = null;
+        const matrixRoomScopeKey = "secret_chat_room_1";
+        let interactionHoldTimerReference = null;
+
+        /* ------------------------------------------------------------------
+           APPLICATION ROUTER NAVIGATION CORE CONTROLLER
+           ------------------------------------------------------------------ */
+        function routeNavigationSwitch(targetViewLayerID) {
+            document.querySelectorAll('.app-view-layer').forEach(layerViewNode => {
+                layerViewNode.classList.remove('active-view');
+            });
+            const targetNode = document.getElementById(targetViewLayerID);
+            if(targetNode) {
+                targetNode.classList.add('active-view');
+            }
+        }
+
+        /* ------------------------------------------------------------------
+           SESSION STATE LIFECYCLE ASYNC LISTENERS LAYER
+           ------------------------------------------------------------------ */
+        auth.onAuthStateChanged((sessionUserToken) => {
+            if (sessionUserToken) {
+                activeSessionUserObject = sessionUserToken;
+                
+                // Pipeline out identification profile validations via Firestore Collection
+                firestore.collection("users").doc(sessionUserToken.uid).get()
+                .then((userProfileSnapshotDoc) => {
+                    if (userProfileSnapshotDoc.exists && userProfileSnapshotDoc.data().username) {
+                        const accountMetadataPayload = userProfileSnapshotDoc.data();
+                        
+                        // Hydrate UI State Contexts Elements
+                        document.getElementById('uiDisplayUsername').innerText = `@${accountMetadataPayload.username}`;
+                        document.getElementById('uiAvatarSymbol').innerText = accountMetadataPayload.username.charAt(0).toUpperCase();
+                        
+                        // Evaluate Billing Subscription authorizations models mapping
+                        if(accountMetadataPayload.isPremium === true) {
+                            document.getElementById('uiBillingCard').style.display = 'none';
+                            document.getElementById('uiPremiumBadge').classList.add('is-active-render');
+                        } else {
+                            document.getElementById('uiBillingCard').style.display = 'block';
+                            document.getElementById('uiPremiumBadge').classList.remove('is-active-render');
+                        }
+
+                        routeNavigationSwitch('viewMainDashboard');
+                        pipelineSynchronizeGitHubDataEngine();
+                    } else {
+                        routeNavigationSwitch('viewOnboardingProfile');
+                    }
+                }).catch(err => console.error("Critical Authentication Lifecycle Core Mapping Fail state generated", err));
+            } else {
+                activeSessionUserObject = null;
+                routeNavigationSwitch('viewAuthGateway');
+            }
+        });
+
+        /* ------------------------------------------------------------------
+           GOOGLE AUTH ARCHITECTURE ENGINE HANDLER INTERFACES
+           ------------------------------------------------------------------ */
+        document.getElementById('triggerGoogleAuthAction').addEventListener('click', () => {
+            const identitiesProviderInstance = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(identitiesProviderInstance)
+            .then((authTransactionPayload) => {
+                console.log("Identity Token successfully provisioned down context map link");
+            })
+            .catch(err => alert("Google Identity Mapping Interface Failure state generated: " + err.message));
+        });
+
+        function executeOnboardingCommit(e) {
+            e.preventDefault();
+            const cleanedInputHandleStr = document.getElementById('inputUsernameHandle').value.trim().toLowerCase();
+            
+            if(activeSessionUserObject) {
+                firestore.collection("users").doc(activeSessionUserObject.uid).set({
+                    uid: activeSessionUserObject.uid,
+                    email: activeSessionUserObject.email,
+                    username: cleanedInputHandleStr,
+                    isPremium: false
+                }, { merge: true })
+                .then(() => {
+                    console.log("Username descriptor handle successfully mapped on document collection schema.");
+                })
+                .catch(err => alert("Firestore Layer Write Constraint Exception caught: " + err.message));
+            }
+        }
+
+        function executeAuthenticationSessionSignout() {
+            auth.signOut().then(() => {
+                window.location.reload();
+            });
+        }
+
+        /* ------------------------------------------------------------------
+           EXTERNAL API CHANNEL HARVESTER PIPELINE (GITHUB SYNC ENGINE)
+           ------------------------------------------------------------------ */
+        function pipelineSynchronizeGitHubDataEngine() {
+            const endpointsTargetMappingURI = "https://raw.githubusercontent.com/heyriteek/studyhub-api/refs/heads/main/notes.json";
+            const domOutputStackContainer = document.getElementById('uiDashboardNotesContainer');
+
+            fetch(endpointsTargetMappingURI)
+            .then(networkHttpResponse => networkHttpResponse.json())
+            .then(parsedJsonCollectionPayload => {
+                domOutputStackContainer.innerHTML = "";
+                
+                parsedJsonCollectionPayload.forEach((repositoryItemNode, incrementalIndex) => {
+                    const structuralCardElement = document.createElement('div');
+                    structuralCardElement.className = 'repository-item-card';
+                    
+                    // Force inject long-hold trigger binding parameters strictly on index node
+                    if(repositoryItemNode.id === 1 || incrementalIndex === 0) {
+                        structuralCardElement.id = "btnNotesTrigger";
+                    } else {
+                        structuralCardElement.onclick = () => {
+                            alert(`Initializing Secure Stream Link allocation vector framework: ${repositoryItemNode.title}`);
+                        };
+                    }
+
+                    structuralCardElement.innerHTML = `
+                        <div class="repository-item-meta">
+                            <div class="repository-item-icon"><i class="fa-solid fa-file-invoice"></i></div>
+                            <div class="repository-item-details">
+                                <h4>${repositoryItemNode.title}</h4>
+                                <p>${repositoryItemNode.subtitle}</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-circle-down" style="color: var(--text-muted); font-size:16px;"></i>
+                    `;
+                    domOutputStackContainer.appendChild(structuralCardElement);
+                });
+
+                bindEcosystemGestureRecognitionEngines();
+            })
+            .catch(err => {
+                console.warn("Harvester Pipeline Error Stream caught. Hydrating placeholder elements mock arrays.");
+                domOutputStackContainer.innerHTML = `
+                    <div class="repository-item-card" id="btnNotesTrigger">
+                        <div class="repository-item-meta">
+                            <div class="repository-item-icon"><i class="fa-solid fa-file-shield"></i></div>
+                            <div class="repository-item-details">
+                                <h4>📚 GK & Current Affairs Notes (PDF)</h4>
+                                <p>Complete Enterprise Inventory Set 2026</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-circle-down" style="color: var(--text-muted);"></i>
+                    </div>
+                `;
+                bindEcosystemGestureRecognitionEngines();
+            });
+        }
+
+        /* ------------------------------------------------------------------
+           GESTURE LOCK RECOGNITION ENGINES (LONG PRESS SYSTEM)
+           ------------------------------------------------------------------ */
+        function bindEcosystemGestureRecognitionEngines() {
+            const DOMTargetTriggerButtonNode = document.getElementById('btnNotesTrigger');
+            if(!DOMTargetTriggerButtonNode) return;
+
+            // Multi-touch layout input tracking gesture arrays binding handlers
+            DOMTargetTriggerButtonNode.addEventListener('mousedown', executeHoldTimerStart);
+            DOMTargetTriggerButtonNode.addEventListener('touchstart', executeHoldTimerStart);
+            DOMTargetTriggerButtonNode.addEventListener('mouseup', breakHoldTimerSequence);
+            DOMTargetTriggerButtonNode.addEventListener('touchend', breakHoldTimerSequence);
+            DOMTargetTriggerButtonNode.addEventListener('mouseleave', breakHoldTimerSequence);
+
+            function executeHoldTimerStart(e) {
+                interactionHoldTimerReference = setTimeout(() => {
+                    executeDialogOverlayRoutingChannel();
+                }, 5000); // Strict 5000ms delay interval execution path configuration
+            }
+
+            function breakHoldTimerSequence() {
+                clearTimeout(interactionHoldTimerReference);
+            }
+
+            DOMTargetTriggerButtonNode.addEventListener('click', () => {
+                const modalIsShown = document.getElementById('uiGlobalModalWrapper').classList.contains('is-visible-modal');
+                if(!modalIsShown) {
+                    alert("Opening public structural educational notes assets container distribution vector...");
+                }
+            });
+        }
+
+        /* ------------------------------------------------------------------
+           DIALOG MODAL OVERLAY SHEET CONTROL DEPLOYMENT ROUTING PIPELINES
+           ------------------------------------------------------------------ */
+        function executeDialogOverlayRoutingChannel() {
+            firestore.collection("app_settings").doc("secret_config").get()
+            .then((appSettingsDocSnapshot) => {
+                // Engage overlay visibility context mapping
+                document.getElementById('uiGlobalModalWrapper').classList.add('is-visible-modal');
+                
+                // Clear active states components views sub layouts elements
+                document.querySelectorAll('.modal-sub-viewport').forEach(subviewNode => {
+                    subviewNode.classList.remove('active-subview');
+                });
+
+                if(!appSettingsDocSnapshot.exists) {
+                    // Route path mapping execution directly inside Registration Ingestion Form Sheet (A)
+                    document.getElementById('subviewModalSetupForm').classList.add('active-subview');
+                } else {
+                    // Route path configuration validation mapping straight to Verify Gate Sheet (B)
+                    document.getElementById('subviewModalAuthPrompt').classList.add('active-subview');
+                }
+            })
+            .catch(err => alert("Interface orchestration metadata configuration fetch fault: " + err.message));
+        }
+
+        /* ------------------------------------------------------------------
+           MODAL FORM LOGIC SUB-VIEW A: SET REAL + FAKE PARAMETERS IN GALAXY
+           ------------------------------------------------------------------ */
+        function executeDualPinDatabaseCommit() {
+            const targetRealKeyStr = document.getElementById('fieldSetRealPin').value.trim();
+            const confirmRealKeyStr = document.getElementById('fieldConfirmRealPin').value.trim();
+            const targetFakeKeyStr = document.getElementById('fieldSetFakePin').value.trim();
+            const confirmFakeKeyStr = document.getElementById('fieldConfirmFakePin').value.trim();
+
+            // Strict Validation Constraint System checks
+            if(targetRealKeyStr.length !== 4 || targetFakeKeyStr.length !== 4) {
+                alert("Validation Fault: Cryptographic access code matrices parameters tokens must evaluate to exact 4 digits thickness profile.");
+                return;
+            }
+            if(targetRealKeyStr === targetFakeKeyStr) {
+                alert("Identity Matrix Collision: Real authorization code profile paths cannot overlap identical footprints on Fake token maps.");
+                return;
+            }
+            if(targetRealKeyStr !== confirmRealKeyStr || targetFakeKeyStr !== confirmFakeKeyStr) {
+                alert("Verification Fault: Mismatch configuration vectors discovered between initial inputs and declaration confirmations blocks.");
+                return;
+            }
+
+            // Write out to Firebase Database Storage Engine Nodes Instance mapping collections
+            firestore.collection("app_settings").doc("secret_config").set({
+                real_pin: targetRealKeyStr,
+                fake_pin: targetFakeKeyStr,
+                initialized_by_uid: activeSessionUserObject ? activeSessionUserObject.uid : "system_runtime",
+                timestamp_epoch: Date.now()
+            })
+            .then(() => {
+                alert("Dual Identity Gateway parameters locked on Firestore engine layer! Execute gesture lock sequence again to authenticate room link routing.");
+                document.getElementById('uiGlobalModalWrapper').classList.remove('is-visible-modal');
+                
+                // Explicit cleanup context wiping fields cache layers
+                document.getElementById('fieldSetRealPin').value = ""; document.getElementById('fieldConfirmRealPin').value = "";
+                document.getElementById('fieldSetFakePin').value = ""; document.getElementById('fieldConfirmFakePin').value = "";
+            })
+            .catch(err => alert("Critical IO Transaction fault committing lock matrices down metadata paths: " + err.message));
+        }
+
+        /* ------------------------------------------------------------------
+           MODAL FORM LOGIC SUB-VIEW B: MULTI-IDENTITY AUTH ENGINE DESCRIPTOR ROUTER
+           ------------------------------------------------------------------ */
+        function executeTokenEcosystemVerificationRouter() {
+            const entryInputVerificationTokenStr = document.getElementById('fieldAuthVerificationToken').value.trim();
+            
+            if(entryInputVerificationTokenStr.length !== 4) {
+                alert("Token Syntax Exception: Target validation block structures mapping must register exact 4 character length layers.");
+                return;
+            }
+
+            firestore.collection("app_settings").doc("secret_config").get()
+            .then((liveSettingsSnapshotPayloadDoc) => {
+                if(liveSettingsSnapshotPayloadDoc.exists) {
+                    const extractedKeyMatrixPayloadData = liveSettingsSnapshotPayloadDoc.data();
+                    
+                    const systemStoredRealPinCodeToken = extractedKeyMatrixPayloadData.real_pin;
+                    const systemStoredFakePinCodeToken = extractedKeyMatrixPayloadData.fake_pin;
+
+                    if(entryInputVerificationTokenStr === systemStoredRealPinCodeToken) {
+                        // SUCCESS VECTOR PATH: Initialize routing transaction switch straight to live chat window view
+                        document.getElementById('uiGlobalModalWrapper').classList.remove('is-visible-modal');
+                        document.getElementById('fieldAuthVerificationToken').value = "";
+                        routeNavigationSwitch('viewSecureChat');
+                        initializeEcosystemSocketStreamLinkPipeline();
+                    } 
+                    else if(entryInputVerificationTokenStr === systemStoredFakePinCodeToken) {
+                        // BLUFF VECTOR PATH: Break visual context layer sheets modal window completely. Render standard dummy message
+                        document.getElementById('uiGlobalModalWrapper').classList.remove('is-visible-modal');
+                        document.getElementById('fieldAuthVerificationToken').value = "";
+                        alert("Loading Extended Educational Sync Resources Processing Pipelines...");
+                    } 
+                    else {
+                        // WRONG TOKEN PARAMS GIVEN STATE
+                        alert("Cryptographic Verification Rejection: Signature block parameters do not map structural authentication configurations.");
+                        document.getElementById('uiGlobalModalWrapper').classList.remove('is-visible-modal');
+                        document.getElementById('fieldAuthVerificationToken').value = "";
+                    }
+                }
+            })
+            .catch(err => alert("Orchestration pipeline layer breakdown validation fault caught: " + err.message));
+        }
+
+        /* ------------------------------------------------------------------
+           REAL-TIME SOCKET PIPELINE NETWORK ENGINE (DISAPPEARING MESSAGE STACK)
+           ------------------------------------------------------------------ */
+        let activeSocketEndpointListenerHookInstance = null;
+
+        function initializeEcosystemSocketStreamLinkPipeline() {
+            const DOMOutputViewportScrollContainer = document.getElementById('uiChatScrollBox');
+            DOMOutputViewportScrollContainer.innerHTML = ""; // Reset views container node states on startup sequence
+
+            const databaseSocketRouterEndpointReference = realtimeDatabase.ref('chats/' + matrixRoomScopeKey);
+            
+            // Unbind existing socket listeners instances hooks to eliminate runtime duplicate event triggers
+            if(activeSocketEndpointListenerHookInstance) {
+                databaseSocketRouterEndpointReference.off();
+            }
+
+            activeSocketEndpointListenerHookInstance = databaseSocketRouterEndpointReference.on('child_added', (socketSnapshotPayloadDataNode) => {
+                const messageRecordDataNode = socketSnapshotPayloadDataNode.val();
+                const messageRecordUniqueKeyString = socketSnapshotPayloadDataNode.key;
+                
+                const evaluationMeStateFlag = messageRecordDataNode.senderUid === (activeSessionUserObject ? activeSessionUserObject.uid : "null_uid");
+
+                const messageRowNodeBubbleDOMElement = document.createElement('div');
+                messageRowNodeBubbleDOMElement.id = messageRecordUniqueKeyString;
+                messageRowNodeBubbleDOMElement.className = `chat-message-bubble ${evaluationMeStateFlag ? 'chat-bubble-outgoing' : 'chat-bubble-incoming'}`;
+                
+                const countdownTimerLabelTemplateLayoutHTML = evaluationMeStateFlag ? "" : `<span class="chat-bomb-countdown-label"><i class="fa-solid fa-hourglass-start"></i> Seen Disappearing in 5s</span>`;
+                
+                messageRowNodeBubbleDOMElement.innerHTML = `<p>${escapeOutputPayloadHTMLMarkup(messageRecordDataNode.text)}</p>${countdownTimerLabelTemplateLayoutHTML}`;
+                DOMOutputViewportScrollContainer.appendChild(messageRowNodeBubbleDOMElement);
+                DOMOutputViewportScrollContainer.scrollTop = DOMOutputViewportScrollContainer.scrollHeight;
+
+                // TRIGGER BOMBER COUNTDOWN MECHANISM SYSTEM (Executes solely on recipient nodes arrays)
+                if(!evaluationMeStateFlag) {
+                    setTimeout(() => {
+                        realtimeDatabase.ref('chats/' + matrixRoomScopeKey + '/' + messageRecordUniqueKeyString).remove()
+                        .then(() => console.log("Self Destruct transaction completely completed on remote cluster bucket data spaces."))
+                        .catch(err => console.warn("Destruction IO execution anomaly caught down pipeline path maps allocation"));
+                    }, 5000); // 5000ms delay countdown sequence execution
+                }
+            });
+
+            databaseSocketRouterEndpointReference.on('child_removed', (targetDataSnapshotRemovedNode) => {
+                const targetDOMNodeIDElementReferenceToRemove = document.getElementById(targetDataSnapshotRemovedNode.key);
+                if(targetDOMNodeIDElementReferenceToRemove) {
+                    targetDOMNodeIDElementReferenceToRemove.remove();
+                }
+            });
+        }
+
+        function executeSocketPayloadDispatch(e) {
+            e.preventDefault();
+            const inputDOMTextInputReferenceField = document.getElementById('uiChatMessageInput');
+            const targetMessageStringPayload = inputDOMTextInputReferenceField.value.trim();
+
+            if(targetMessageStringPayload !== "" && activeSessionUserObject) {
+                const dispatchSocketPipelineWriteReferenceEndpoint = realtimeDatabase.ref('chats/' + matrixRoomScopeKey);
+                dispatchSocketPipelineWriteReferenceEndpoint.push({
+                    senderUid: activeSessionUserObject.uid,
+                    text: targetMessageStringPayload,
+                    timestamp_epoch_server_sync: firebase.database.ServerValue.TIMESTAMP
+                })
+                .then(() => {
+                    inputDOMTextInputReferenceField.value = "";
+                })
+                .catch(err => alert("Network dispatch packet frame write dropped exception caught: " + err.message));
+            }
+        }
+
+        /* XSS SANITIZATION PARSER COMPONENT CONTROLLER LAYER HELPERS */
+        function escapeOutputPayloadHTMLMarkup(unsafeTextContentStringParam) {
+            return unsafeTextContentStringParam
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
